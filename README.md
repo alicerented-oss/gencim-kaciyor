@@ -4,6 +4,11 @@
 
 ▶ **Oyna:** https://alicerented-oss.github.io/gencim-kaciyor/
 
+## Telefonda
+- Telefonu **yan çevir**, ekrana basılı tut.
+- Ekranın sağ üstünde **duraklat** ve **ses** butonları var.
+- Tarayıcıda **Paylaş → Ana Ekrana Ekle** dersen uygulama gibi tam ekran açılır.
+
 ## Nasıl oynanır
 - **Uçmak:** SPACE / ↑ / W basılı tut, ya da fareye/ekrana basılı tut
 - **P:** duraklat · **M:** ses aç/kapa

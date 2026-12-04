@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#120c2c"/>
+  <rect x="0" y="380" width="512" height="132" fill="#16112c"/>
+  <rect x="0" y="380" width="512" height="10" fill="#39f0d0"/>
+  <path d="M120 300 L60 430 L170 330 Z" fill="#ff8a3d"/>
+  <path d="M128 305 L95 390 L160 330 Z" fill="#ffd34d"/>
+  <text x="270" y="330" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="300" text-anchor="middle" fill="#ffd34d" transform="rotate(-6 270 300)">G</text>
+  <rect x="150" y="372" width="250" height="56" rx="14" fill="#ff4fa3" transform="rotate(-6 275 400)"/>
+</svg>
