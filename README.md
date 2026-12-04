@@ -4,6 +4,10 @@
 
 ▶ **Oyna:** https://alicerented-oss.github.io/gencim-kaciyor/
 
+## Karakterler
+Gencim ekibinin her üyesi ayrı karakter: **Övünç, Altuğ, Alperen, Fırat, Cem, Sarı, Anıl, Ata**.
+Menüde ◀ ▶ ile (klavyede ←/→) seç. Her karakterin kendi rekoru ve bir de ekip rekoru tutulur.
+
 ## Telefonda
 - Telefonu **yan çevir**, ekrana basılı tut.
 - Ekranın sağ üstünde **duraklat** ve **ses** butonları var.
