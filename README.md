@@ -11,7 +11,8 @@ Menüde ◀ ▶ ile (klavyede ←/→) seç. Her karakterin kendi rekoru ve bir 
 ## Telefonda
 - Telefonu **yan çevir**, ekrana basılı tut.
 - Ekranın sağ üstünde **duraklat** ve **ses** butonları var.
-- Tarayıcıda **Paylaş → Ana Ekrana Ekle** dersen uygulama gibi tam ekran açılır.
+- **Android:** sağ üstteki **⛶** butonuyla tam ekran (yan çevriliyken ekrana dokununca da tekrar dener).
+- **iPhone:** Safari oyunları tam ekran açamıyor; **Paylaş → Ana Ekrana Ekle** deyip G ikonundan açınca tam ekran olur (⛶ butonu bu adımları gösterir).
 
 ## Nasıl oynanır
 - **Uçmak:** SPACE / ↑ / W basılı tut, ya da fareye/ekrana basılı tut

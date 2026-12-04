@@ -31,6 +31,14 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TAU = Math.PI * 2;
 const box = document.getElementById('box');
 const touchUI = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+const isIOS = /iPhone|iPod|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+const canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const needsHomeScreen = isIOS && !standalone && !canFull;   // iPhone Safari: tek yol Ana Ekrana Ekle
+let iosHint = false;
+document.addEventListener('fullscreenchange', resize);
+document.addEventListener('webkitfullscreenchange', resize);
 function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
   const aw = box.clientWidth || innerWidth, ah = box.clientHeight || innerHeight;
@@ -617,6 +625,7 @@ function render() {
     const tb = teamBest();
     txt((tb ? `Ekip rekoru: ${tb.m} m (${tb.name})` : 'Ekip rekoru: henüz yok') + `  ·  Kasa: ${wallet} altın` + (touchUI ? '' : '  ·  ←/→: karakter'), mx, 470, 16, 'rgba(255,255,255,0.55)', 'center', 600);
     drawPicker();
+    if (needsHomeScreen) txt('iPhone\'da tam ekran için sağ üstteki ⛶ butonuna dokun', mx, 508, 15, '#ffd34d', 'center', 700);
   } else if (state === 'play' || state === 'dying') {
     drawHUD(); drawEscHint();
   } else if (state === 'over') {
@@ -651,6 +660,7 @@ function render() {
     }
   }
   drawButtons();
+  if (iosHint) drawIosHint();
   if (portrait && !portraitOK) {
     ctx.fillStyle = 'rgba(12,8,28,0.94)'; ctx.fillRect(0, 0, W, H);
     ctx.save(); ctx.translate(W / 2, 190); ctx.rotate(-Math.PI / 2 * Math.min(1, Math.max(0, Math.sin(time * 2) * 1.4)));
@@ -665,10 +675,11 @@ function render() {
 // ===== Ekran butonları (duraklat / ses) =====
 const BTN_R = 26;
 function btns() {
-  const list = [{ id: 'mute', x: W - 104, y: 68 }];
-  if (touchUI && (state === 'play' || paused)) list.push({ id: 'pause', x: W - 46, y: 68 });
-  else list[0].x = W - 46;
-  return list;
+  const ids = [];
+  if (touchUI && (state === 'play' || paused)) ids.push('pause');
+  ids.push('mute');
+  if (touchUI && !standalone && (canFull || needsHomeScreen)) ids.push('full');
+  return ids.map((id, i) => ({ id, x: W - 46 - i * 58, y: 68 }));
 }
 function drawButtons() {
   if (portrait && !portraitOK) return;
@@ -676,6 +687,17 @@ function drawButtons() {
     ctx.fillStyle = 'rgba(14,10,32,0.55)'; circle(b.x, b.y, BTN_R);
     ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, BTN_R, 0, TAU); ctx.stroke();
     ctx.fillStyle = '#ffffff';
+    if (b.id === 'full') {
+      // ⛶ köşeler; tam ekrandayken kollar dışa dönük (= çık)
+      const full = isFull(), d = full ? -1 : 1, k = full ? 4 : 11;
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.8; ctx.lineCap = 'round'; ctx.beginPath();
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const cx = b.x + sx * k, cy = b.y + sy * k;
+        ctx.moveTo(cx, cy - sy * 7 * d); ctx.lineTo(cx, cy); ctx.lineTo(cx - sx * 7 * d, cy);
+      }
+      ctx.stroke();
+      continue;
+    }
     if (b.id === 'pause') {
       if (paused) { ctx.beginPath(); ctx.moveTo(b.x - 7, b.y - 11); ctx.lineTo(b.x + 11, b.y); ctx.lineTo(b.x - 7, b.y + 11); ctx.fill(); }
       else { ctx.fillRect(b.x - 9, b.y - 10, 6, 20); ctx.fillRect(b.x + 3, b.y - 10, 6, 20); }
@@ -712,6 +734,39 @@ function overBtns() {
     { id: 'chars', label: 'Karakter', x: W / 2 + 46, y: 352, w: 144, h: 54 },
   ];
 }
+function drawIosHint() {
+  ctx.fillStyle = 'rgba(8,6,20,0.7)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#0e0a20'; rr(W / 2 - 260, 70, 520, 380, 18);
+  panel(W / 2 - 260, 70, 520, 380);
+  txt('iPhone\'da tam ekran', W / 2, 118, 34, '#ffd34d', 'center', 900);
+  txt('Safari iPhone\'da oyunları tam ekran açamıyor.', W / 2, 160, 17, 'rgba(255,255,255,0.7)', 'center', 500);
+  txt('Ana ekrana eklersen uygulama gibi açılır:', W / 2, 184, 17, 'rgba(255,255,255,0.7)', 'center', 500);
+  const steps = [
+    ['1', 'Alttaki Paylaş simgesine dokun', 'share'],
+    ['2', '"Ana Ekrana Ekle"yi seç', 'plus'],
+    ['3', 'Ana ekrandaki G ikonundan aç', 'g'],
+  ];
+  steps.forEach(([n, t, ic], i) => {
+    const y = 236 + i * 58, x0 = W / 2 - 210;
+    ctx.fillStyle = '#ff4fa3'; circle(x0 + 18, y, 18); txt(n, x0 + 18, y + 1, 18, '#ffffff', 'center', 900);
+    // küçük simge
+    const ix = x0 + 66;
+    ctx.strokeStyle = '#ffffff'; ctx.fillStyle = '#ffffff'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    if (ic === 'share') {
+      ctx.beginPath(); ctx.moveTo(ix - 7, y - 4); ctx.lineTo(ix - 11, y - 4); ctx.lineTo(ix - 11, y + 13); ctx.lineTo(ix + 11, y + 13); ctx.lineTo(ix + 11, y - 4); ctx.lineTo(ix + 7, y - 4);
+      ctx.moveTo(ix, y + 5); ctx.lineTo(ix, y - 14); ctx.moveTo(ix - 6, y - 8); ctx.lineTo(ix, y - 14); ctx.lineTo(ix + 6, y - 8); ctx.stroke();
+    } else if (ic === 'plus') {
+      ctx.beginPath(); ctx.roundRect(ix - 12, y - 12, 24, 24, 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ix, y - 6); ctx.lineTo(ix, y + 6); ctx.moveTo(ix - 6, y); ctx.lineTo(ix + 6, y); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#120c2c'; rr(ix - 13, y - 13, 26, 26, 7);
+      txt('G', ix, y + 1, 18, '#ffd34d', 'center', 900);
+    }
+    txt(t, x0 + 96, y + 1, 20, '#ffffff', 'left', 700);
+  });
+  txt('Kapatmak için dokun', W / 2, 418, 16, 'rgba(255,255,255,0.55)', 'center', 600);
+}
+
 function pauseBtns() {
   return [
     { id: 'resume', label: '▶  Devam', x: W / 2 - 170, y: H / 2 + 20, w: 160, h: 54 },
@@ -729,11 +784,17 @@ function hitBtn(gx, gy) {
 // ===== Girdi =====
 const pointers = new Set();
 function goFull() {
-  const d = document.documentElement;
-  if (!touchUI || document.fullscreenElement || !d.requestFullscreen) return;
-  d.requestFullscreen({ navigationUI: 'hide' })
-    .then(() => { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape'); })
-    .catch(() => {});
+  const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (!canFull || isFull()) return;
+  const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+  try {
+    const r = req.call(d, { navigationUI: 'hide' });
+    if (r && r.then) r.then(lock).catch(() => {}); else lock();
+  } catch (e) {}
+}
+function exitFull() {
+  const ex = document.exitFullscreen || document.webkitExitFullscreen;
+  try { const r = ex && ex.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {}
 }
 function togglePause() {
   if (state !== 'play' && !paused) return;
@@ -760,10 +821,18 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (FLY_KEYS.includes(e.code)) release(); });
 addEventListener('pointerdown', e => {
   e.preventDefault(); initAudio();
+  if (iosHint) { iosHint = false; return; }
   const r = cv.getBoundingClientRect();
   const b = (portrait && !portraitOK) ? null : hitBtn((e.clientX - r.left) / scale, (e.clientY - r.top) / scale);
   if (b === 'pause') { togglePause(); return; }
   if (b === 'mute') { muted = !muted; return; }
+  if (b === 'full') {
+    if (needsHomeScreen) { iosHint = true; if (state === 'play') { paused = true; holding = false; pointers.clear(); } }
+    else if (isFull()) exitFull(); else goFull();
+    return;
+  }
+  // Android: yan çevrilmişken tam ekrandan çıkıldıysa, ilk dokunuşta tekrar dene
+  if (touchUI && !portrait && !isFull()) goFull();
   if (b === 'prev' || b === 'next') { pickChar(b === 'prev' ? -1 : 1); return; }
   if (b === 'chars') { toMenu(); return; }
   if (b === 'resume') { togglePause(); return; }
