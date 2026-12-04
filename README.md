@@ -15,7 +15,7 @@ Menüde ◀ ▶ ile (klavyede ←/→) seç. Her karakterin kendi rekoru ve bir 
 
 ## Nasıl oynanır
 - **Uçmak:** SPACE / ↑ / W basılı tut, ya da fareye/ekrana basılı tut
-- **P:** duraklat · **M:** ses aç/kapa
+- **ESC** (veya P): duraklat · **M:** ses aç/kapa · telefonda sağ üstteki ⏸ simgesi
 - Elektrik çubuklarından, füzelerden ve lazerlerden kaç, altınları topla, kalkanı kap.
 
 Tek dosya (`index.html`), hiçbir bağımlılık yok — indirip tarayıcıda açman yeterli.

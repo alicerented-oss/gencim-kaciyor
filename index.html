@@ -566,6 +566,14 @@ function drawHUD() {
   if (P.shield) txt('KALKAN', W - 24, 138, 15, '#8ffcff', 'right', 800);
 }
 
+function drawEscHint() {
+  if (touchUI || state !== 'play' || paused) return;
+  ctx.fillStyle = 'rgba(14,10,32,0.55)'; rr(W - 196, 54, 104, 28, 8);
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(W - 190, 59, 38, 18, 4); ctx.stroke();
+  txt('ESC', W - 171, 68.5, 11, '#ffffff', 'center', 800);
+  txt('duraklat', W - 100, 68.5, 13, 'rgba(255,255,255,0.75)', 'right', 600);
+}
+
 function panel(x, y, w, h) {
   ctx.fillStyle = 'rgba(14,10,32,0.82)'; rr(x, y, w, h, 18);
   ctx.strokeStyle = '#39f0d0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.stroke();
@@ -610,7 +618,7 @@ function render() {
     txt((tb ? `Ekip rekoru: ${tb.m} m (${tb.name})` : 'Ekip rekoru: henüz yok') + `  ·  Kasa: ${wallet} altın` + (touchUI ? '' : '  ·  ←/→: karakter'), mx, 470, 16, 'rgba(255,255,255,0.55)', 'center', 600);
     drawPicker();
   } else if (state === 'play' || state === 'dying') {
-    drawHUD();
+    drawHUD(); drawEscHint();
   } else if (state === 'over') {
     drawHUD();
     const k = Math.min(1, overT * 4);
@@ -634,8 +642,13 @@ function render() {
   }
   if (paused) {
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, H);
-    txt('DURAKLATILDI', W / 2, H / 2 - 10, 48, '#ffffff', 'center', 900);
-    txt(touchUI ? 'Devam için dokun' : 'P ile devam (ya da tıkla)', W / 2, H / 2 + 36, 20, 'rgba(255,255,255,0.7)', 'center', 600);
+    panel(W / 2 - 200, H / 2 - 120, 400, 230);
+    txt('DURAKLATILDI', W / 2, H / 2 - 68, 44, '#ffffff', 'center', 900);
+    txt(touchUI ? 'Devam için dokun' : 'ESC ile devam', W / 2, H / 2 - 24, 18, 'rgba(255,255,255,0.65)', 'center', 600);
+    for (const bt of pauseBtns()) {
+      ctx.fillStyle = bt.id === 'resume' ? '#ffd34d' : 'rgba(255,255,255,0.12)'; rr(bt.x, bt.y, bt.w, bt.h, 14);
+      txt(bt.label, bt.x + bt.w / 2, bt.y + bt.h / 2 + 1, 20, bt.id === 'resume' ? '#1a1238' : '#ffffff', 'center', 900);
+    }
   }
   drawButtons();
   if (portrait && !portraitOK) {
@@ -653,7 +666,7 @@ function render() {
 const BTN_R = 26;
 function btns() {
   const list = [{ id: 'mute', x: W - 104, y: 68 }];
-  if (state === 'play' || paused) list.push({ id: 'pause', x: W - 46, y: 68 });
+  if (touchUI && (state === 'play' || paused)) list.push({ id: 'pause', x: W - 46, y: 68 });
   else list[0].x = W - 46;
   return list;
 }
@@ -699,7 +712,14 @@ function overBtns() {
     { id: 'chars', label: 'Karakter', x: W / 2 + 46, y: 352, w: 144, h: 54 },
   ];
 }
+function pauseBtns() {
+  return [
+    { id: 'resume', label: '▶  Devam', x: W / 2 - 170, y: H / 2 + 20, w: 160, h: 54 },
+    { id: 'home', label: 'Ana menü', x: W / 2 + 10, y: H / 2 + 20, w: 160, h: 54 },
+  ];
+}
 function hitBtn(gx, gy) {
+  if (paused) for (const bt of pauseBtns()) if (gx > bt.x && gx < bt.x + bt.w && gy > bt.y && gy < bt.y + bt.h) return bt.id;
   if (state === 'menu') for (const a of pickerArrows()) if (Math.hypot(gx - a.x, gy - a.y) < 36) return a.d < 0 ? 'prev' : 'next';
   if (state === 'over' && overT > 0.6) for (const bt of overBtns()) if (gx > bt.x && gx < bt.x + bt.w && gy > bt.y && gy < bt.y + bt.h) return bt.id;
   for (const b of btns()) if (Math.hypot(gx - b.x, gy - b.y) < BTN_R + 12) return b.id;
@@ -731,7 +751,7 @@ function toMenu() { reset(); state = 'menu'; holding = false; pointers.clear(); 
 const FLY_KEYS = ['Space', 'ArrowUp', 'KeyW'];
 addEventListener('keydown', e => {
   if (FLY_KEYS.includes(e.code)) { e.preventDefault(); if (!e.repeat) press(); }
-  else if (e.code === 'KeyP') togglePause();
+  else if (e.code === 'KeyP' || (e.code === 'Escape' && (state === 'play' || paused))) { e.preventDefault(); togglePause(); }
   else if (e.code === 'KeyM') muted = !muted;
   else if (state === 'menu' && (e.code === 'ArrowLeft' || e.code === 'KeyA')) pickChar(-1);
   else if (state === 'menu' && (e.code === 'ArrowRight' || e.code === 'KeyD')) pickChar(1);
@@ -746,6 +766,8 @@ addEventListener('pointerdown', e => {
   if (b === 'mute') { muted = !muted; return; }
   if (b === 'prev' || b === 'next') { pickChar(b === 'prev' ? -1 : 1); return; }
   if (b === 'chars') { toMenu(); return; }
+  if (b === 'resume') { togglePause(); return; }
+  if (b === 'home') { paused = false; toMenu(); return; }
   pointers.add(e.pointerId); press();
 }, { passive: false });
 function pointerEnd(e) { pointers.delete(e.pointerId); if (!pointers.size) release(); initAudio(); }
